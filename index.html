@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capri Meet &amp; Join</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#08060c;--mag:#ff004c;--acid:#00ff66;--uv:#7b00ff;--cyan:#00b8ff;--ink:#e9e4f5;--dim:#b8accf;
+  --cut:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+  --nick:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;min-height:100vh;background:var(--void);color:var(--ink);
+  font:500 16px/1.5 "Chakra Petch","Bahnschrift","Segoe UI",sans-serif}
+
+header{position:relative;padding:28px clamp(16px,4vw,48px) 22px;border-bottom:2px solid var(--uv);overflow:hidden}
+header::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+  background:radial-gradient(var(--mag) 1.2px,transparent 1.7px) 0 0/7px 7px;
+  -webkit-mask:linear-gradient(100deg,transparent 35%,#000);mask:linear-gradient(100deg,transparent 35%,#000)}
+h1,header p{position:relative;z-index:1}
+h1{margin:0;font-size:clamp(28px,5vw,48px);line-height:1;font-weight:700;text-shadow:3px 0 var(--mag),-3px 0 var(--cyan)}
+header p{margin:10px 0 0;color:var(--dim);max-width:60ch}
+
+.layout{display:grid;grid-template-columns:minmax(250px,320px) 1fr;gap:28px;align-items:start;
+  padding:28px clamp(16px,4vw,48px) 48px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+
+/* jagged panels: coloured pseudo-layer under a void body, both clipped */
+.panel{--c:var(--uv);position:relative;filter:drop-shadow(0 0 7px var(--c))}
+.panel::before{content:"";position:absolute;inset:0;background:var(--c);clip-path:var(--cut)}
+.body{position:relative;margin:2px;padding:18px 18px 20px;clip-path:var(--cut);
+  background:radial-gradient(#ffffff0f 1px,transparent 1.5px) 0 0/8px 8px,var(--void)}
+.a{--c:var(--mag)}.b{--c:var(--acid)}.meet{--c:var(--cyan)}.join{--c:var(--uv);--t:#b98cff}
+h2{margin:0 0 12px;font-size:18px;font-weight:700;color:var(--t,var(--c))}
+
+.grid{display:grid;grid-template-columns:repeat(var(--n),38px);gap:5px;overflow-x:auto;padding:2px 2px 8px}
+.hint{grid-column:1/-1;margin:0;color:#8b7fa8}
+.cell{width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid var(--uv);
+  background:#140f1d;color:#6f6290;font-family:inherit;font-size:16px;font-weight:700;clip-path:var(--nick)}
+button.cell{cursor:pointer}
+button.cell:hover{border-color:var(--c)}
+.cell.on{background:var(--c);border-color:var(--c);color:var(--void)}
+.join .cell.on{color:#fff}
+.cell:focus-visible,#go:focus-visible{outline:none;box-shadow:inset 0 0 0 3px #fff}
+
+/* HUD */
+.portrait{margin-bottom:16px;max-width:280px;filter:drop-shadow(0 0 8px var(--uv))}
+.frame{position:relative;aspect-ratio:4/5;background:#140f1d;border:1px solid var(--uv);clip-path:var(--nick)}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.frame img.missing{display:none}
+.ph{display:none;position:absolute;inset:0;padding:16px;place-content:center;text-align:center;color:#8b7fa8;font-size:14px}
+img.missing + .ph{display:grid}
+.dims{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+input[type=number]{width:100%;padding:8px 10px;background:var(--void);color:var(--acid);
+  border:2px solid var(--uv);font-family:inherit;font-size:18px;font-weight:700}
+input[type=number]:focus-visible{outline:none;border-color:var(--cyan)}
+.go-wrap{filter:drop-shadow(0 0 10px var(--mag))}
+#go{width:100%;padding:14px 22px;border:0;background:var(--mag);color:var(--void);cursor:pointer;
+  font-family:inherit;font-size:20px;font-weight:700;letter-spacing:.14em;
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%,18px 50%)}
+#go:hover{background:var(--acid)}
+#status{margin:14px 0 0;min-height:3em;font-size:14px;color:var(--acid)}
+#status.err{color:#ff6b8f}
+
+/* execute feedback */
+main.fire{animation:glitch .45s steps(2) 1}
+.hud.fire .portrait{animation:pulse 1.1s ease-in-out 2}
+@keyframes glitch{
+  0%{transform:none}20%{transform:translate(-4px,2px);filter:hue-rotate(40deg)}
+  40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,-1px);filter:hue-rotate(-40deg)}
+  80%{transform:translate(2px,3px)}100%{transform:none;filter:none}}
+@keyframes pulse{
+  0%,100%{filter:drop-shadow(0 0 8px var(--cyan))}
+  50%{filter:drop-shadow(0 0 24px var(--mag))}}
+@media (prefers-reduced-motion:reduce){main.fire,.hud.fire .portrait{animation:none}}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Capri Meet &amp; Join</h1>
+  <p>Two Boolean matrices in, their Meet (∧) and Join (∨) out. Click any cell to flip it between 0 and 1.</p>
+</header>
+
+<div class="layout">
+  <aside class="panel hud" id="hud"><div class="body">
+    <div class="portrait"><div class="frame">
+      <img src="./assets/capri.png" alt="Capri, netrunner portrait" onerror="this.classList.add('missing')">
+      <div class="ph">Add capri.png to frontend/assets/</div>
+    </div></div>
+    <div class="dims">
+      <label>Rows (m)<input id="rows" type="number" min="1" max="10" value="2"></label>
+      <label>Columns (n)<input id="cols" type="number" min="1" max="10" value="2"></label>
+    </div>
+    <div class="go-wrap"><button id="go" type="button">EXECUTE</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div></aside>
+
+  <main id="main">
+    <section class="panel a"><div class="body"><h2>Matrix A</h2><div class="grid" id="gridA"></div></div></section>
+    <section class="panel b"><div class="body"><h2>Matrix B</h2><div class="grid" id="gridB"></div></div></section>
+    <section class="panel meet"><div class="body"><h2>Meet, A ∧ B</h2><div class="grid" id="meet"></div></div></section>
+    <section class="panel join"><div class="body"><h2>Join, A ∨ B</h2><div class="grid" id="join"></div></div></section>
+  </main>
+</div>
+
+<script>
+// Same origin when served by FastAPI; direct address when opened as a static file.
+const API = location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+const MAX = 10;
+const $ = (id) => document.getElementById(id);
+const state = { a: [[1, 0], [0, 1]], b: [[1, 1], [0, 0]] };
+
+const clampDim = (v) => Math.min(MAX, Math.max(1, parseInt(v, 10) || 1));
+
+function setStatus(msg, isErr = false) {
+  $("status").textContent = msg;
+  $("status").classList.toggle("err", isErr);
+}
+
+function paint(el, data, editable, label) {
+  el.style.setProperty("--n", data[0].length);
+  el.replaceChildren(...data.flatMap((row, i) => row.map((v, j) => {
+    const cell = document.createElement(editable ? "button" : "div");
+    cell.className = "cell" + (v ? " on" : "");
+    cell.textContent = v;
+    if (editable) {
+      cell.type = "button";
+      cell.setAttribute("aria-pressed", String(!!v));
+      cell.setAttribute("aria-label", `${label} row ${i + 1} column ${j + 1}`);
+      cell.onclick = () => {
+        data[i][j] ^= 1;
+        cell.textContent = data[i][j];
+        cell.classList.toggle("on", !!data[i][j]);
+        cell.setAttribute("aria-pressed", String(!!data[i][j]));
+      };
+    }
+    return cell;
+  })));
+}
+
+function resize() {
+  const m = clampDim($("rows").value), n = clampDim($("cols").value);
+  $("rows").value = m;
+  $("cols").value = n;
+  for (const k of ["a", "b"]) {
+    state[k] = Array.from({ length: m }, (_, i) =>
+      Array.from({ length: n }, (_, j) => state[k][i]?.[j] ?? 0));
+  }
+  paint($("gridA"), state.a, true, "A");
+  paint($("gridB"), state.b, true, "B");
+  for (const id of ["meet", "join"]) {
+    $(id).style.removeProperty("--n");
+    $(id).innerHTML = '<p class="hint">Press EXECUTE to compute.</p>';
+  }
+  setStatus("");
+}
+
+function fire() {
+  for (const el of [$("main"), $("hud")]) {
+    el.classList.remove("fire");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("fire");
+  }
+}
+
+async function execute() {
+  fire();
+  setStatus("Computing...");
+  try {
+    const res = await fetch(`${API}/calculate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ matrix_a: state.a, matrix_b: state.b }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      const msg = body.detail?.[0]?.msg?.replace(/^Value error, /, "");
+      throw new Error(msg || "The backend rejected this input. Check both matrices and try again.");
+    }
+    paint($("meet"), body.meet, false);
+    paint($("join"), body.join, false);
+    setStatus(`Done. Meet and Join computed for ${body.rows}×${body.cols} matrices.`);
+  } catch (e) {
+    setStatus(e instanceof TypeError
+      ? "Can't reach the backend. From the backend folder, run: uvicorn main:app, then try again."
+      : e.message, true);
+  }
+}
+
+$("rows").addEventListener("change", resize);
+$("cols").addEventListener("change", resize);
+$("go").addEventListener("click", execute);
+resize();
+</script>
+</body>
+</html>
